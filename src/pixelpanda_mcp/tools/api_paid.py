@@ -328,3 +328,40 @@ def register(mcp):
         lines.append(f"Credits remaining: {result.get('credits_remaining', '?')}")
 
         return "\n".join(lines)
+
+    @mcp.tool()
+    async def image_to_prompt(
+        file_path: str | None = None,
+        image_url: str | None = None,
+    ) -> str:
+        """Reverse-engineer an image into ready-to-use AI-art prompts (1 credit).
+
+        Returns four prompt variants tuned for different generators: general,
+        Flux, Midjourney v6, and Stable Diffusion (positive + negative).
+        Useful for recreating a style or generating variations of a reference.
+
+        Requires PIXELPANDA_API_TOKEN. Provide either file_path or image_url.
+        """
+        require_token()
+        data: dict = {}
+        if file_path:
+            file_path = os.path.expanduser(file_path)
+            with open(file_path, "rb") as f:
+                data["image_base64"] = base64.b64encode(f.read()).decode()
+        elif image_url:
+            data["image_url"] = image_url
+        else:
+            return "Error: provide either image_url or file_path"
+
+        result = await api_client.post_json("/api/v2/image-to-prompt", data)
+        p = result.get("prompts", {})
+        sd = p.get("stable_diffusion", {})
+
+        return (
+            f"Prompts generated (1 credit, {result.get('credits_remaining', '?')} remaining):\n\n"
+            f"GENERAL:\n{p.get('general', '?')}\n\n"
+            f"FLUX:\n{p.get('flux', '?')}\n\n"
+            f"MIDJOURNEY:\n{p.get('midjourney', '?')}\n\n"
+            f"STABLE DIFFUSION (positive):\n{sd.get('positive', '?')}\n\n"
+            f"STABLE DIFFUSION (negative):\n{sd.get('negative', '?')}"
+        )
