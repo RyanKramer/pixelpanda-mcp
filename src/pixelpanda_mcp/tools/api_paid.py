@@ -365,3 +365,140 @@ def register(mcp):
             f"STABLE DIFFUSION (positive):\n{sd.get('positive', '?')}\n\n"
             f"STABLE DIFFUSION (negative):\n{sd.get('negative', '?')}"
         )
+
+    @mcp.tool()
+    async def generate_video(
+        image_url: str,
+        script: str = "",
+        prompt: str = "",
+        duration: int = 5,
+        enable_subtitles: bool = False,
+    ) -> str:
+        """Generate a UGC-style video from a still image (50 credits).
+
+        Animates the image with xAI Grok Imagine, which produces native audio
+        and lip-sync directly from `script` — no separate voiceover step.
+        Returns a job id; poll with check_video_status. Takes a few minutes.
+
+        Note: video can only animate what is already in the source image — it
+        cannot add a product that isn't pictured.
+
+        Requires PIXELPANDA_API_TOKEN. Duration: 5, 8, or 10 seconds.
+        """
+        require_token()
+        result = await api_client.post_json("/api/v2/generate/video", {
+            "image_url": image_url,
+            "script": script,
+            "prompt": prompt,
+            "duration": duration,
+            "enable_subtitles": enable_subtitles,
+        })
+        return (
+            f"Video generation started!\n"
+            f"Job ID: {result.get('job_id', '?')}\n"
+            f"Credits used: {result.get('credits_used', '?')}\n"
+            f"Credits remaining: {result.get('credits_remaining', '?')}\n\n"
+            f"Poll with check_video_status({result.get('job_id', '?')}) — takes a few minutes."
+        )
+
+    @mcp.tool()
+    async def check_video_status(job_id: int) -> str:
+        """Check a video generation job started with generate_video.
+
+        Requires PIXELPANDA_API_TOKEN.
+        """
+        require_token()
+        r = await api_client.get_json(f"/api/v2/jobs/video/{job_id}")
+        status = r.get("status", "?")
+        if status == "completed":
+            return f"Video ready!\nURL: {r.get('video_url', '?')}\nDuration: {r.get('duration_seconds', '?')}s"
+        if status == "failed":
+            return f"Video failed: {r.get('error_message', 'unknown error')}\n(Credits are refunded automatically on failure.)"
+        return f"Status: {status} — still rendering, check again shortly."
+
+    @mcp.tool()
+    async def generate_avatar(
+        prompt: str,
+        count: int = 3,
+        reference_image_url: str | None = None,
+    ) -> str:
+        """Generate AI avatars — reusable characters for product photos, try-on, and video (1 credit each).
+
+        Pass `reference_image_url` to match the look of an existing photo,
+        otherwise the avatar is built from `prompt`. Returns a job id; poll
+        with check_avatar_status.
+
+        Requires PIXELPANDA_API_TOKEN.
+        """
+        require_token()
+        data = {
+            "prompt": prompt,
+            "count": count,
+            "generation_type": "reference" if reference_image_url else "guided",
+        }
+        if reference_image_url:
+            data["reference_image_url"] = reference_image_url
+
+        result = await api_client.post_json("/api/v2/generate/avatar", data)
+        return (
+            f"Avatar generation started!\n"
+            f"Job ID: {result.get('job_id', '?')}\n"
+            f"Generating: {result.get('count', '?')} avatar(s)\n"
+            f"Credits used: {result.get('credits_used', '?')}\n"
+            f"Credits remaining: {result.get('credits_remaining', '?')}\n\n"
+            f"Poll with check_avatar_status(\"{result.get('job_id', '?')}\")."
+        )
+
+    @mcp.tool()
+    async def check_avatar_status(job_id: str) -> str:
+        """Check an avatar generation job started with generate_avatar.
+
+        Requires PIXELPANDA_API_TOKEN.
+        """
+        require_token()
+        r = await api_client.get_json(f"/api/v2/jobs/avatar/{job_id}")
+        status = r.get("status", "?")
+        if status == "completed":
+            results = r.get("results") or []
+            lines = [f"Avatars ready ({len(results)}):"]
+            for i, item in enumerate(results, 1):
+                url = item.get("url") or item.get("image_url") if isinstance(item, dict) else item
+                lines.append(f"  {i}. {url}")
+            return "\n".join(lines)
+        if status == "failed":
+            return f"Avatar generation failed: {r.get('error_message', 'unknown error')}"
+        return f"Status: {status} — still generating, check again shortly."
+
+    @mcp.tool()
+    async def edit_image(
+        prompt: str,
+        file_path: str | None = None,
+        image_url: str | None = None,
+        strength: float = 0.75,
+    ) -> str:
+        """Edit an image with a text prompt — AI image-to-image (2 credits).
+
+        FLUX.1 Kontext Pro: change colors, swap scenes, restyle, add or remove
+        elements while keeping the subject intact.
+
+        strength: 0.0-0.3 subtle, 0.4-0.6 moderate, 0.7-1.0 strong.
+        Requires PIXELPANDA_API_TOKEN. Provide either file_path or image_url.
+        """
+        require_token()
+        data: dict = {"prompt": prompt, "strength": strength}
+        if file_path:
+            file_path = os.path.expanduser(file_path)
+            with open(file_path, "rb") as f:
+                data["image_base64"] = base64.b64encode(f.read()).decode()
+        elif image_url:
+            data["image_url"] = image_url
+        else:
+            return "Error: provide either image_url or file_path"
+
+        result = await api_client.post_json("/api/v2/edit", data)
+        return (
+            f"Image edited!\n"
+            f"Result: {result.get('result_url', '?')}\n"
+            f"Credits used: {result.get('credits_used', '?')}\n"
+            f"Credits remaining: {result.get('credits_remaining', '?')}"
+        )

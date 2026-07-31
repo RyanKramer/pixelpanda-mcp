@@ -1,8 +1,13 @@
 """PixelPanda MCP Server — AI image processing tools."""
 
-from mcp.server.fastmcp import FastMCP
+# mcp 2.0 renamed FastMCP -> MCPServer and dropped the mcp.server.fastmcp
+# module; keep both import paths working so the server installs on either.
+try:  # mcp >= 2.0
+    from mcp.server import MCPServer as _Server
+except ImportError:  # mcp 1.x
+    from mcp.server.fastmcp import FastMCP as _Server
 
-mcp = FastMCP(
+mcp = _Server(
     "pixelpanda",
     instructions=(
         "PixelPanda provides image processing tools in three tiers:\n\n"

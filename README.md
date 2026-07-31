@@ -3,7 +3,7 @@
 
 AI image processing tools for Claude Desktop, Cursor, VS Code, and other MCP-compatible clients.
 
-**34 tools** across three tiers — from free local image editing to AI-powered product photography.
+**38 tools** across three tiers — from free local image editing to AI-powered product photography.
 
 ## Install
 
@@ -99,6 +99,11 @@ Add to your MCP settings (Settings > MCP Servers):
 | `generate_tryon` | 1/image | AI try-on (avatar wearing product) |
 | `generate_scenes` | 1/scene | AI product scenes (studio, lifestyle) |
 | `image_to_prompt` | 1 | Reverse-engineer an image into Midjourney/Flux/SD prompts |
+| `edit_image` | 2 | Text-prompt image editing (FLUX Kontext Pro) |
+| `generate_avatar` | 1/avatar | Create reusable AI characters (guided or from a reference photo) |
+| `check_avatar_status` | 0 | Poll an avatar generation job |
+| `generate_video` | 50 | UGC video from a still image — Grok Imagine, native audio + lip-sync |
+| `check_video_status` | 0 | Poll a video generation job |
 | `check_job_status` | 0 | Check generation progress |
 | `list_jobs` | 0 | List recent generation jobs |
 
