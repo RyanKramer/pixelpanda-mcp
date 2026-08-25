@@ -1,6 +1,6 @@
 [project]
 name = "pixelpanda-mcp"
-version = "0.1.2"
+version = "0.1.3"
 description = "MCP server for PixelPanda — AI image processing tools for Claude Desktop, Cursor, and other MCP clients"
 readme = "README.md"
 license = {text = "MIT"}
@@ -10,6 +10,12 @@ dependencies = [
     "pillow>=10.0.0",
     "httpx>=0.25.0",
 ]
+
+[project.urls]
+Homepage = "https://pixelpanda.ai"
+Repository = "https://github.com/RyanKramer/pixelpanda-mcp"
+Documentation = "https://pixelpanda.ai/api"
+"Free Tools" = "https://pixelpanda.ai/free-tools/background-remover"
 
 [project.scripts]
 pixelpanda-mcp = "pixelpanda_mcp.server:main"
